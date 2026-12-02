@@ -115,11 +115,13 @@ async function syncPublishedEditions(){
   const rows=await res.json();let changed=false;
   for(const row of rows){if(!row||!row.content)continue;const lesson=Object.assign({},row.content,{id:String(row.id??row.content.id??""),title:row.content.title||row.title||"",date:row.edition_date||row.content.date||"",image:row.content.image||row.content.image_url||""});if(!lesson.id||!lesson.title)continue;const at=editions.findIndex(x=>String(x.id)===String(lesson.id));if(at>=0){if(JSON.stringify(editions[at])!==JSON.stringify(lesson))changed=true;editions[at]=lesson;}else{editions.push(lesson);changed=true;}}
   editions.sort((x,y)=>Date.parse(y.date||"")-Date.parse(x.date||""));
-  if(changed&&state.page==="atlas"&&editions.length)state.atlasEditionId=String(editions[0].id);
+  const previousAtlasSelection=String(state.atlasEditionId||"");
+  if(state.page==="atlas"&&editions.length)state.atlasEditionId=String(editions[0].id);
+  const atlasSelectionChanged=previousAtlasSelection!==String(state.atlasEditionId||"");
   state.edition=editionPreviewMode?Math.max(0,editions.findIndex(x=>String(x.id)==="011")):(state.page==="lesson"?Math.max(0,editions.findIndex(x=>String(x.id)===String(activeId))):0);
   try{localStorage.setItem("ms_editions_cache",JSON.stringify(editions.slice(0,20)));}catch(cacheError){console.warn("Edition cache full",cacheError);}
   label.textContent="SYNCED · "+rows.length+" EDITION"+(rows.length===1?"":"S");label.title="Published editions synced. Recent editions are saved on this device for offline reading.";
-  if(changed&&state.page!=="lesson")render();
+  if((changed||atlasSelectionChanged)&&state.page!=="lesson")render();
  }catch(err){label.textContent="OFFLINE / SAVED LIBRARY";label.title="Cloud sync unavailable ("+err.message+"). Showing editions last saved on this device.";}
 }
 function home(){
