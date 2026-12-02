@@ -113,8 +113,9 @@ async function syncPublishedEditions(){
   const res=await fetch(SUPABASE_URL+"/rest/v1/editions?select=id,edition_date,title,content,published_at&published_at=not.is.null&order=published_at.desc",{headers:{apikey:SUPABASE_PUBLISHABLE_KEY},cache:"no-store"});
   if(!res.ok)throw new Error("HTTP "+res.status);
   const rows=await res.json();let changed=false;
-  for(const row of rows){if(!row.content||!row.content.id||!row.content.title)continue;const lesson=Object.assign({},row.content,{id:String(row.content.id),date:row.edition_date||row.content.date||"",image:row.content.image||row.content.image_url||""});const at=editions.findIndex(x=>String(x.id)===String(lesson.id));if(at>=0){if(JSON.stringify(editions[at])!==JSON.stringify(lesson))changed=true;editions[at]=lesson;}else{editions.push(lesson);changed=true;}}
+  for(const row of rows){if(!row||!row.content)continue;const lesson=Object.assign({},row.content,{id:String(row.id??row.content.id??""),title:row.content.title||row.title||"",date:row.edition_date||row.content.date||"",image:row.content.image||row.content.image_url||""});if(!lesson.id||!lesson.title)continue;const at=editions.findIndex(x=>String(x.id)===String(lesson.id));if(at>=0){if(JSON.stringify(editions[at])!==JSON.stringify(lesson))changed=true;editions[at]=lesson;}else{editions.push(lesson);changed=true;}}
   editions.sort((x,y)=>Date.parse(y.date||"")-Date.parse(x.date||""));
+  if(changed&&state.page==="atlas"&&editions.length)state.atlasEditionId=String(editions[0].id);
   state.edition=editionPreviewMode?Math.max(0,editions.findIndex(x=>String(x.id)==="011")):(state.page==="lesson"?Math.max(0,editions.findIndex(x=>String(x.id)===String(activeId))):0);
   try{localStorage.setItem("ms_editions_cache",JSON.stringify(editions.slice(0,20)));}catch(cacheError){console.warn("Edition cache full",cacheError);}
   label.textContent="SYNCED · "+rows.length+" EDITION"+(rows.length===1?"":"S");label.title="Published editions synced. Recent editions are saved on this device for offline reading.";
